@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- connect-src 'self' also keeps MediaPipe from sending usage metrics to Google. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:">
+  <title>Handfeuerwerk</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="node_modules/@fontsource/im-fell-double-pica/latin-400.css">
+  <link rel="stylesheet" href="node_modules/@fontsource/im-fell-double-pica/latin-400-italic.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="start">
+  <canvas id="sky"></canvas>
+  <video id="camera" autoplay muted playsinline></video>
+  <canvas id="fireworks"></canvas>
+  <canvas id="hands"></canvas>
+  <main aria-live="polite">
+    <h1 id="title">Handfeuerwerk</h1>
+    <p id="text">Deine Handgeste wird zum Sternbild, das Sternbild zur Rakete, die Rakete zum Orakel.</p>
+    <button id="start">Kamera einschalten</button>
+    <small>Das Kamerabild verlässt dein Gerät nicht.</small>
+  </main>
+  <button id="open-help">Hilfe &amp; Symbole</button>
+  <dialog id="help" aria-labelledby="help-title">
+    <form method="dialog"><button aria-label="Hilfe schließen">Schließen</button></form>
+    <section>
+      <h2 id="help-title">Hilfe</h2>
+      <p>Zeig der Kamera eine Geste mit einer oder zwei Händen und halte sie kurz still, bis das Sternbild bis in die Fingerspitzen leuchtet. Trifft keine Geste genau, nimmt das Orakel die ähnlichste. Welche Geste zu welchem Symbol gehört, findest du selbst heraus.</p>
+      <h3>Einstellungen</h3>
+      <label>Musik <input type="range" name="music" min="0" max="1" step="0.05"><output></output></label>
+      <label>Knall und Knistern <input type="range" name="effects" min="0" max="1" step="0.05"><output></output></label>
+      <label>Stimme <input type="range" name="voice" min="0" max="1" step="0.05"><output></output></label>
+      <p id="no-voice" hidden>Auf diesem Rechner ist keine deutsche Stimme installiert, deshalb bleibt das Orakel stumm.</p>
+      <label>Dauer des Feuerwerks <input type="range" name="seconds" min="10" max="25" step="1"><output></output></label>
+      <p class="credits">Stimme und Knalle sind KI-generiert (ElevenLabs). Quellcode auf <a href="https://github.com/ingo-eichhorst/handfeuerwerk">GitHub</a>.</p>
+    </section>
+    <section>
+      <h3>Symbole <span id="count"></span></h3>
+      <ul></ul>
+      <button id="reset">Sammlung zurücksetzen</button>
+    </section>
+  </dialog>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

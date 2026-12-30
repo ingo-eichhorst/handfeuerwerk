@@ -1,0 +1,21 @@
+{
+  "name": "handfeuerwerk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Handgesten vor der Webcam werden zum Feuerwerk mit Orakelspruch",
+  "license": "MIT",
+  "repository": "github:ingo-eichhorst/handfeuerwerk",
+  "type": "module",
+  "engines": {
+    "node": ">=24.2"
+  },
+  "scripts": {
+    "start": "bash start.sh",
+    "test": "node --test",
+    "build": "bash build.sh"
+  },
+  "dependencies": {
+    "@fontsource/im-fell-double-pica": "6.0.1",
+    "@mediapipe/tasks-vision": "1.5.0"
+  }
+}
