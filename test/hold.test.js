@@ -62,3 +62,10 @@ test('a stalled frame does not count as holding still', () => {
   hold.update(pose('Fels'), 0);
   assert.equal(hold.update(pose('Fels'), 8000).symbol, null);
 });
+
+test('a slow computer does not have to be held still for longer', () => {
+  const hold = new Hold();
+  let t = 0;
+  while (!hold.update(pose('Fuchs'), t).symbol) t += 250; // only 4 frames per second
+  assert.ok(t <= 1700, `${t} ms`);
+});

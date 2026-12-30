@@ -5,7 +5,7 @@ import { bestSymbol, gestureCosts } from './match.js';
 
 const HOLD_MS = 1400;
 const LOST_MS = 300; // the detector may drop a hand this long
-const MAX_STEP_MS = 100; // a stalled page must not pass for a steady hand
+const MAX_STEP_MS = 500; // a stalled page must not pass for a steady hand
 const STILL = 0.35; // allowed drift from the first frame, in palm lengths
 
 const drift = (a, b) =>

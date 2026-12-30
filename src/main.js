@@ -1,4 +1,4 @@
-import { FilesetResolver, HandLandmarker } from '../node_modules/@mediapipe/tasks-vision/vision_bundle.mjs';
+import { Detector } from './detector.js';
 import { toHands } from './features.js';
 import { Fireworks } from './fireworks.js';
 import { setupHelp } from './help.js';
@@ -28,7 +28,7 @@ const help = setupHelp(store, (setting) => {
   if (setting === 'voice') talk(SAMPLE);
 });
 
-let landmarker;
+let detector;
 let sound;
 let phase = 'start';
 let symbol = null;
@@ -36,7 +36,6 @@ let showSeconds = 0;
 let spoken = false;
 let chimed = 0;
 let lastFrame = 0;
-let lastVideoTime = -1;
 
 // Browsers only allow sound after a click, so this must not run any earlier.
 function prepareSound() {
@@ -83,13 +82,9 @@ function toScreen(p) {
   return { x: w / 2 + (p.x - aspect / 2) * scale, y: h / 2 + (p.y - 0.5) * scale };
 }
 
-function scan() {
-  if (video.currentTime === lastVideoTime) return;
-  lastVideoTime = video.currentTime;
-  // Not the animation frame's time: that can lie before the warm-up run, and MediaPipe
-  // gives up for good when time runs backwards.
+function scan(result) {
   const now = performance.now();
-  const hands = toHands(landmarker.detectForVideo(video, now), video.videoWidth / video.videoHeight);
+  const hands = toHands(result, video.videoWidth / video.videoHeight);
   const held = hold.update(hands, now);
 
   handsCtx.clearRect(0, 0, handsCanvas.width, handsCanvas.height);
@@ -113,53 +108,42 @@ function scan() {
     main.classList.add('hidden');
     fireworks.show(symbol.emoji, hands.flatMap((h) => TIPS.map((i) => toScreen(h.points[i]))), showSeconds);
     enter('show');
+    lastFrame = now;
+    requestAnimationFrame(tick);
   }
 }
 
+// Animates the show, on the fireworks' own clock: text and rockets stay in step on slow machines.
 function tick(now) {
-  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  fireworks.frame(Math.min(0.05, Math.max(0, now - lastFrame) / 1000));
   lastFrame = now;
+  const t = fireworks.time;
 
-  if (help.open && phase === 'scan') hold.reset(); // nobody poses while reading
-  else if (phase === 'scan') scan();
-  else {
-    // The show runs on the fireworks' own clock, so text and rockets stay in step on slow machines.
-    fireworks.frame(dt);
-    const t = fireworks.time;
-    if (phase === 'show' && t > REVEAL_SECONDS && main.classList.contains('hidden')) {
-      main.classList.remove('hidden');
-      write(symbol.name, symbol.spruch);
-    }
-    if (phase === 'show' && t > SPEAK_SECONDS && !spoken) {
-      spoken = true;
-      talk(announcement(symbol));
-    }
-    if (phase === 'show' && t > showSeconds) {
-      write(NEXT, '');
-      talk(NEXT);
-      sound.music(true);
-      enter('next');
-    }
-    if (phase === 'next' && t > showSeconds + NEXT_SECONDS) {
-      fireworks.clear();
-      enter('scan');
-    }
+  if (phase === 'show' && t > REVEAL_SECONDS && main.classList.contains('hidden')) {
+    main.classList.remove('hidden');
+    write(symbol.name, symbol.spruch);
+  }
+  if (phase === 'show' && t > SPEAK_SECONDS && !spoken) {
+    spoken = true;
+    talk(announcement(symbol));
+  }
+  if (phase === 'show' && t > showSeconds) {
+    write(NEXT, '');
+    talk(NEXT);
+    sound.music(true);
+    enter('next');
+  }
+  if (phase === 'next' && t > showSeconds + NEXT_SECONDS) {
+    fireworks.clear();
+    enter('scan');
+    return;
   }
   requestAnimationFrame(tick);
 }
 
-async function loadModel() {
-  const files = await FilesetResolver.forVisionTasks('node_modules/@mediapipe/tasks-vision/wasm');
-  const options = (delegate) => ({
-    baseOptions: { modelAssetPath: 'models/hand_landmarker.task', delegate },
-    runningMode: 'VIDEO',
-    numHands: 2,
-  });
-  try {
-    return await HandLandmarker.createFromOptions(files, options('GPU'));
-  } catch {
-    return HandLandmarker.createFromOptions(files, options('CPU'));
-  }
+function scanning() {
+  if (help.open) hold.reset(); // nobody poses while reading
+  return phase === 'scan' && !help.open;
 }
 
 const CAMERA_ERRORS = {
@@ -174,16 +158,18 @@ $('start').addEventListener('click', async () => {
   button.textContent = 'Der Himmel wird dunkel …';
   prepareSound();
   try {
-    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: 'user' } });
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360, facingMode: 'user' } });
     await video.play();
-    const [model] = await Promise.all([landmarker ?? loadModel(), sound.load()]);
-    landmarker = model;
-    landmarker.detectForVideo(video, performance.now()); // the first run compiles shaders and may take seconds
+    detector ??= new Detector();
+    // The first picture waits for the model and compiles shaders, which may take seconds.
+    await Promise.all([detector.detect(video), sound.load()]);
     sound.music(true);
     enter('scan');
-    requestAnimationFrame(tick);
+    await detector.watch(video, scanning, scan);
   } catch (error) {
     console.error(error);
+    sound.music(false);
+    enter('start');
     $('text').textContent = CAMERA_ERRORS[error.name]
       ?? 'Das Feuerwerk konnte nicht vollständig geladen werden. Prüfe die Verbindung und lade die Seite neu.';
     button.disabled = false;

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- connect-src 'self' also keeps MediaPipe from sending usage metrics to Google. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:">
+  <!-- connect-src 'self' also keeps MediaPipe from sending usage metrics to Google, see detector.js. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:">
   <title>Handfeuerwerk</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="node_modules/@fontsource/im-fell-double-pica/latin-400.css">
